@@ -19,6 +19,7 @@
 import { mkdirSync, existsSync, readFileSync, appendFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { messageAnalysisprompt } from "../../src/lib/ai/prompt";
+import { promptDate } from "../../src/lib/utils/utils.date";
 import { CASES, DEFAULT_DATE, type TestCase, type Expect } from "./cases";
 
 // ───────────────────────── config ─────────────────────────
@@ -72,7 +73,7 @@ class Throttle {
   remainingRequests: number | null = null;
   snapshotAt = 0;
   lastRequestAt = 0;
-  estimate = 7600; // Groq reserves ~prompt+1.2k per call; refined from 429 "Requested N"
+  estimate = process.env.AI_PROMPT === "full" ? 7600 : 2600; // Groq reserves ~prompt+1.2k per call; refined from 429 "Requested N"
 
   async waitTurn() {
     const gap = Date.now() - this.lastRequestAt;
@@ -129,8 +130,13 @@ async function callGroq(prompt: string, throttle: Throttle): Promise<CallResult>
       res = await fetch(URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
-        // Mirrors production: single user message, no temperature/max_tokens override.
-        body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content: prompt }] }),
+        // Mirrors production: single user message, no temperature/max_tokens override,
+        // JSON mode on unless AI_JSON_MODE=off (same switch as src/lib/ai/Model.ts).
+        body: JSON.stringify({
+          model: MODEL,
+          messages: [{ role: "user", content: prompt }],
+          ...(process.env.AI_JSON_MODE === "off" ? {} : { response_format: { type: "json_object" } }),
+        }),
       });
     } catch (e) {
       log(`  ⚠ network error (attempt ${attempt}): ${e}`);
@@ -450,7 +456,7 @@ async function main() {
       at: new Date().toISOString() };
     let result: Result;
     try {
-      const prompt = await messageAnalysisprompt.format({ current_date: currentDate, input_text: tc.input });
+      const prompt = await messageAnalysisprompt.format({ current_date: promptDate(currentDate), input_text: tc.input });
       const call = await callGroq(prompt, throttle);
       const parsed = parseOutput(call.raw);
       const checks: Check[] = [

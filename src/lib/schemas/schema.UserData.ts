@@ -1,4 +1,4 @@
-import mongoose, { Document, model, Schema } from "mongoose";
+import mongoose, { Document, model, Schema, Types } from "mongoose";
 import { Item } from "../@types";
 
 export type TUserData = {
@@ -8,6 +8,7 @@ export type TUserData = {
   source: string;
   created_at_ms: number;
   operation_id?: string;
+  project_id?: Types.ObjectId | null; // at most one project per expense (see schema.Project.ts)
 }
 
 export interface IUserData extends TUserData, Document { }
@@ -49,6 +50,11 @@ const userDataSchema = new Schema<IUserData>({
   type: [itemSchema],
   default: []
 },
+  project_id: {
+    type: Schema.Types.ObjectId,
+    default: null,
+    index: true,
+  },
   // Broker operationId: makes retries idempotent. Sparse because older docs don't have it.
   operation_id: {
     type: String,
