@@ -1,5 +1,5 @@
 
-import mongoose, { Document, Schema } from "mongoose";
+import mongoose, { Document, Schema, Types } from "mongoose";
 
 export type TUser = {
   email: string;
@@ -16,6 +16,7 @@ export type TUser = {
   is_telegram_linked: boolean;
   total_spent: number;
   total_earned: number;
+  active_project_id?: Types.ObjectId | null; // "active mode": untagged expenses go here
 }
 
 export interface IUser extends TUser, Document { }
@@ -81,6 +82,10 @@ const userSchema = new Schema<IUser>({
   total_earned: {
     type: Number,
     default: 0
+  },
+  active_project_id: {
+    type: Schema.Types.ObjectId,
+    default: null
   }
 }, {
   timestamps: true

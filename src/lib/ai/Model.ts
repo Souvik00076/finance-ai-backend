@@ -11,6 +11,11 @@ export class Model {
       },
       streaming: false,
       timeout: 30000,
+      // Groq JSON mode: guarantees a JSON object, so the prompt needs no output-format section.
+      // AI_JSON_MODE=off disables it (e.g. for a model that doesn't support it).
+      ...(process.env.AI_JSON_MODE === "off"
+        ? {}
+        : { modelKwargs: { response_format: { type: "json_object" } } }),
     });
   }
 

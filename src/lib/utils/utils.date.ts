@@ -39,3 +39,13 @@ export function resolveEarnedAt(
   }
   return { earnedAtMs: messageMs, fromMessage: false };
 }
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "2026-11-04" → "2026-11-04 (Wednesday)", so the model doesn't have to work out the weekday. */
+export function promptDate(date: string): string {
+  const m = DATE_RE.exec(date);
+  if (!m) return date;
+  const day = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+  return `${date} (${WEEKDAYS[day]})`;
+}
